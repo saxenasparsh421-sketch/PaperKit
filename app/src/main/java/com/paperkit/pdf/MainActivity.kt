@@ -202,6 +202,7 @@ class MainActivity:ComponentActivity(){
   require(uris.isNotEmpty()){"No file selected."}
   withContext(Dispatchers.IO){
    val out=File(vault,"PaperKit_"+System.currentTimeMillis()+".pdf")
+   try{
    when(kind){
     "Images to PDF"->{
      val settings=option.split(",").map{it.trim()}
@@ -213,7 +214,7 @@ class MainActivity:ComponentActivity(){
      val pageH=if(landscape)base.first else base.second
      PDDocument().use{doc->
       uris.forEach{u->
-       val bmp=contentResolver.openInputStream(u).use{BitmapFactory.decodeStream(it)}?:error("Unsupported image")
+       val bmp=decodeImage(u)
        try{
         val page=PDPage(PDRectangle(pageW,pageH));doc.addPage(page)
         val bytes=ByteArrayOutputStream().use{stream->bmp.compress(Bitmap.CompressFormat.JPEG,quality,stream);stream.toByteArray()}
@@ -273,6 +274,7 @@ class MainActivity:ComponentActivity(){
     }
     else->error("Unknown PDF tool.")
    }
+   }catch(e:Exception){out.delete();throw e}
   }
  }
  private fun parsePages(specification:String,total:Int):List<Int>{
@@ -317,6 +319,15 @@ class MainActivity:ComponentActivity(){
     target.save(destination)
    }}
   }}
+ }
+ private fun decodeImage(uri:Uri):Bitmap{
+  val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+  contentResolver.openInputStream(uri).use{BitmapFactory.decodeStream(it,null,bounds)}
+  var sample=1
+  while(bounds.outWidth/sample>2400||bounds.outHeight/sample>2400)sample*=2
+  val options=BitmapFactory.Options().apply{inSampleSize=sample.coerceAtLeast(1)}
+  return contentResolver.openInputStream(uri).use{BitmapFactory.decodeStream(it,null,options)}
+   ?:error("Could not decode one of the selected images.")
  }
  private fun copyUri(u:Uri):File{
   val f=File(cacheDir,"src_"+System.nanoTime()+".pdf")
