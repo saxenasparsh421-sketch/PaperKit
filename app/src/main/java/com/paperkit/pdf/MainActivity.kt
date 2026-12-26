@@ -128,7 +128,7 @@ class MainActivity:ComponentActivity(){
       else->Column(Modifier.fillMaxSize().padding(horizontal=18.dp)){
        Text("Your history",fontSize=26.sp,fontWeight=FontWeight.Black,color=ink);Text(history.size.toString()+" documents saved on this device",color=muted)
        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected=history.map{it.name}.toSet()},modifier=Modifier.weight(1f)){Text("Select all")};OutlinedButton(onClick={selected=emptySet();history=listFiles()},modifier=Modifier.weight(1f)){Text("Refresh")}}
-       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected.forEach{File(vault,it).delete()};selected=emptySet();history=listFiles()},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Text("Delete")};Button(onClick={selected.forEach{File(vault,it).let{f->if(f.exists())export(f)}};message="Exported selected PDFs to Downloads/PaperKit"},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Download,null);Text("Export")}}
+       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected.forEach{File(vault,it).delete()};selected=emptySet();history=listFiles()},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Text("Delete")};Button(onClick={try{var count=0;selected.forEach{name->history.firstOrNull{it.name==name}?.let{export(it);count++}};message=count.toString()+" file(s) exported to Downloads/PaperKit"}catch(e:Exception){message=e.message?:"Export failed"}},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Download,null);Text("Export")}}
        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(history,key={it.name}){f->Surface(shape=RoundedCornerShape(16.dp),color=Color.White){Row(Modifier.fillMaxWidth().clickable{selected=if(f.name in selected)selected-f.name else selected+f.name}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(f.name in selected,{v->selected=if(v)selected+f.name else selected-f.name});Icon(Icons.Rounded.PictureAsPdf,null,tint=Color(0xFFFF647C));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(f.name,fontWeight=FontWeight.SemiBold,color=ink);Text((f.length()/1024).toString()+" KB  •  "+SimpleDateFormat("dd MMM, hh:mm",Locale.getDefault()).format(Date(f.lastModified())),fontSize=11.sp,color=muted)};IconButton(onClick={previewFile=f}){Icon(Icons.Rounded.Visibility,null,tint=blue)}}}}}
       }
      }
@@ -334,5 +334,23 @@ class MainActivity:ComponentActivity(){
   contentResolver.openInputStream(u).use{input->requireNotNull(input){"Cannot read selected file."};f.outputStream().use{input.copyTo(it)}}
   return f
  }
- private fun export(f:File){val v=ContentValues().apply{put(MediaStore.Downloads.DISPLAY_NAME,f.name);put(MediaStore.Downloads.MIME_TYPE,"application/pdf");put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/PaperKit");put(MediaStore.Downloads.IS_PENDING,1)};val u=contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v)?:error("Download failed");contentResolver.openOutputStream(u)?.use{o->f.inputStream().use{it.copyTo(o)}};v.clear();v.put(MediaStore.Downloads.IS_PENDING,0);contentResolver.update(u,v,null,null)}
+ private fun export(f:File){
+  if(android.os.Build.VERSION.SDK_INT<android.os.Build.VERSION_CODES.Q)error("Downloads export requires Android 10 or later.")
+  val values=ContentValues().apply{
+   put(MediaStore.Downloads.DISPLAY_NAME,f.name)
+   put(MediaStore.Downloads.MIME_TYPE,"application/pdf")
+   put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/PaperKit")
+   put(MediaStore.Downloads.IS_PENDING,1)
+  }
+  val uri=contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values)?:error("Could not create a file in Downloads/PaperKit.")
+  try{
+   val output=contentResolver.openOutputStream(uri)?:error("Could not open the exported file.")
+   output.use{stream->f.inputStream().use{it.copyTo(stream)}}
+   val done=ContentValues().apply{put(MediaStore.Downloads.IS_PENDING,0)}
+   contentResolver.update(uri,done,null,null)
+  }catch(e:Exception){
+   contentResolver.delete(uri,null,null)
+   throw e
+  }
+}
 }
