@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.IntentSenderRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -49,6 +51,14 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+import com.google.android.gms.tasks.Tasks
 
 private val ink=Color(0xFF11152B)
 private val muted=Color(0xFF858BA3)
@@ -74,7 +84,68 @@ class MainActivity:ComponentActivity(){
   var busy by remember { mutableStateOf(false) }
   var tool by remember { mutableStateOf("Images to PDF") }
   var previewFile by remember { mutableStateOf<File?>(null) }
+  var pendingOcrFile by remember { mutableStateOf<File?>(null) }
+  var showOcrLanguage by remember { mutableStateOf(false) }
+  var showOcrResult by remember { mutableStateOf(false) }
+  var ocrResult by remember { mutableStateOf("") }
+  var ocrTitle by remember { mutableStateOf("Extracted text") }
   val scope= rememberCoroutineScope()
+  val scannerLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()){ activityResult->
+   if(activityResult.resultCode==RESULT_OK){
+    try{
+     val scan=GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
+     val pdfUri=scan?.pdf?.uri
+     val pageUris=scan?.pages?.map{it.imageUri}?:emptyList()
+     if(pdfUri==null){message="Scanner returned no PDF. Please try again."}
+     else{
+      scope.launch{
+       busy=true
+       message="Saving scanned document…"
+       try{
+        val saved=withContext(Dispatchers.IO){saveScannedDocument(pdfUri,pageUris)}
+        history=listFiles()
+        message="Scan saved: "+saved.name+" ("+pageUris.size+" pages)"
+       }catch(e:Exception){message=e.message?:"Could not save scanned document."}
+       finally{busy=false}
+      }
+     }
+    }catch(e:Exception){message=e.message?:"Could not read scanner result."}
+   }else{
+    message="Scan cancelled."
+   }
+  }
+  fun launchScanner(){
+   val options=GmsDocumentScannerOptions.Builder()
+    .setGalleryImportAllowed(true)
+    .setPageLimit(50)
+    .setResultFormats(
+     GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
+     GmsDocumentScannerOptions.RESULT_FORMAT_PDF
+    )
+    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+    .build()
+   GmsDocumentScanning.getClient(options).getStartScanIntent(this@MainActivity)
+    .addOnSuccessListener{sender->
+     scannerLauncher.launch(IntentSenderRequest.Builder(sender).build())
+    }
+    .addOnFailureListener{error->
+     message=error.localizedMessage?: "Document scanner could not start. Check Google Play services and try again."
+    }
+  }
+  fun runOcr(file:File,devanagari:Boolean){
+   scope.launch{
+    busy=true
+    message=if(devanagari)"Recognising Hindi text…" else "Recognising English text…"
+    try{
+     val extracted=withContext(Dispatchers.IO){extractTextFromSavedPages(file,devanagari)}
+     ocrTitle=file.name
+     ocrResult=extracted
+     showOcrResult=true
+     message="Text extraction complete."
+    }catch(e:Exception){message=e.message?: "Could not extract text from this scan."}
+    finally{busy=false}
+   }
+  }
   fun runProcess(kind:String, uris:List<Uri>, option:String){
    scope.launch{
     busy=true
@@ -119,17 +190,17 @@ class MainActivity:ComponentActivity(){
      }
      when(tab){
       "Home"->LazyColumn(contentPadding=PaddingValues(horizontal=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-       item{Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(blue,violet,Color(0xFF20B9C6)))).padding(22.dp)){Column{Text("YOUR DOCUMENTS,\nUNDER CONTROL.",fontSize=26.sp,lineHeight=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("A colourful, simple studio for every PDF task.",color=Color.White);Spacer(Modifier.height(16.dp));Button(onClick={tab="Tools"},colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue)){Text("Explore tools");Icon(Icons.Rounded.ArrowForward,null)}}}}
+       item{Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(blue,violet,Color(0xFF20B9C6)))).padding(22.dp)){Column{Text("YOUR POCKET SCANNER.\\nPAPERWORK, PERFECTED.",fontSize=25.sp,lineHeight=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("Scan, clean up, recognise text and save as PDF.",color=Color.White);Spacer(Modifier.height(16.dp));Button(onClick={launchScanner()},colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue)){Icon(Icons.Rounded.DocumentScanner,null);Spacer(Modifier.width(7.dp));Text("Scan document")}}}}
        item{Text("Quick actions",fontSize=20.sp,fontWeight=FontWeight.Bold,color=ink)}
-       items(toolNames){name->ToolCard(name){tool=name;if(name=="Images to PDF")imagePicker.launch("image/*")else pdfPicker.launch(arrayOf("application/pdf"))}}
+       items(toolNames){name->ToolCard(name){tool=name;if(name=="Scan document")launchScanner()else if(name=="Images to PDF")imagePicker.launch("image/*")else pdfPicker.launch(arrayOf("application/pdf"))}}
        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Your library  •  "+history.size+" PDFs",Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink);TextButton(onClick={tab="History"}){Text("View all")}}}
       }
-      "Tools"->LazyColumn(contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Text("All tools",fontSize=26.sp,fontWeight=FontWeight.Black,color=ink);Text("Native Android document tools",color=muted)};items(toolNames){name->ToolCard(name){tool=name;if(name=="Images to PDF")imagePicker.launch("image/*")else pdfPicker.launch(arrayOf("application/pdf"))}}}
+      "Tools"->LazyColumn(contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Text("All tools",fontSize=26.sp,fontWeight=FontWeight.Black,color=ink);Text("Native Android scan and PDF tools",color=muted)};items(toolNames){name->ToolCard(name){tool=name;if(name=="Scan document")launchScanner()else if(name=="Images to PDF")imagePicker.launch("image/*")else pdfPicker.launch(arrayOf("application/pdf"))}}}
       else->Column(Modifier.fillMaxSize().padding(horizontal=18.dp)){
        Text("Your history",fontSize=26.sp,fontWeight=FontWeight.Black,color=ink);Text(history.size.toString()+" documents saved on this device",color=muted)
        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected=history.map{it.name}.toSet()},modifier=Modifier.weight(1f)){Text("Select all")};OutlinedButton(onClick={selected=emptySet();history=listFiles()},modifier=Modifier.weight(1f)){Text("Refresh")}}
-       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected.forEach{File(vault,it).delete()};selected=emptySet();history=listFiles()},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Text("Delete")};Button(onClick={try{var count=0;selected.forEach{name->history.firstOrNull{it.name==name}?.let{export(it);count++}};message=count.toString()+" file(s) exported to Downloads/PaperKit"}catch(e:Exception){message=e.message?:"Export failed"}},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Download,null);Text("Export")}}
-       LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(history,key={it.name}){f->Surface(shape=RoundedCornerShape(16.dp),color=Color.White){Row(Modifier.fillMaxWidth().clickable{selected=if(f.name in selected)selected-f.name else selected+f.name}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(f.name in selected,{v->selected=if(v)selected+f.name else selected-f.name});Icon(Icons.Rounded.PictureAsPdf,null,tint=Color(0xFFFF647C));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(f.name,fontWeight=FontWeight.SemiBold,color=ink);Text((f.length()/1024).toString()+" KB  •  "+SimpleDateFormat("dd MMM, hh:mm",Locale.getDefault()).format(Date(f.lastModified())),fontSize=11.sp,color=muted)};IconButton(onClick={previewFile=f}){Icon(Icons.Rounded.Visibility,null,tint=blue)}}}}}
+       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected.forEach{name->val file=File(vault,name);file.delete();File(vault,file.nameWithoutExtension).deleteRecursively()};selected=emptySet();history=listFiles()},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Text("Delete")};Button(onClick={try{var count=0;selected.forEach{name->history.firstOrNull{it.name==name}?.let{export(it);count++}};message=count.toString()+" file(s) exported to Downloads/PaperKit"}catch(e:Exception){message=e.message?:"Export failed"}},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Download,null);Text("Export")}}
+       LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(history,key={it.name}){f->Surface(shape=RoundedCornerShape(16.dp),color=Color.White){Row(Modifier.fillMaxWidth().clickable{selected=if(f.name in selected)selected-f.name else selected+f.name}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(f.name in selected,{v->selected=if(v)selected+f.name else selected-f.name});Icon(Icons.Rounded.PictureAsPdf,null,tint=Color(0xFFFF647C));Spacer(Modifier.width(8.dp));Column(Modifier.weight(1f)){Text(f.name,fontWeight=FontWeight.SemiBold,color=ink,maxLines=1);Text((f.length()/1024).toString()+" KB  •  "+SimpleDateFormat("dd MMM, hh:mm",Locale.getDefault()).format(Date(f.lastModified())),fontSize=11.sp,color=muted)};IconButton(onClick={pendingOcrFile=f;showOcrLanguage=true},enabled=scanImagesFolder(f).exists()){Icon(Icons.Rounded.TextFields,"Extract text",tint=violet)};IconButton(onClick={previewFile=f}){Icon(Icons.Rounded.Visibility,null,tint=blue)}}}}}
       }
      }
      if(message.isNotBlank())Text(message,Modifier.padding(16.dp),color=Color(0xFF0C9C8B),fontSize=12.sp)
@@ -138,6 +209,37 @@ class MainActivity:ComponentActivity(){
    }
   }
   previewFile?.let{file->PreviewDialog(file){previewFile=null}}
+  if(showOcrLanguage){
+   AlertDialog(
+    onDismissRequest={showOcrLanguage=false},
+    title={Text("Recognise text",fontWeight=FontWeight.Bold)},
+    text={Text("Choose the writing system to extract from this scan. Text recognition runs on this device.",color=muted)},
+    confirmButton={TextButton(onClick={pendingOcrFile?.let{runOcr(it,false)};showOcrLanguage=false}){Text("English")}},
+    dismissButton={Row{
+     TextButton(onClick={pendingOcrFile?.let{runOcr(it,true)};showOcrLanguage=false}){Text("हिन्दी")}
+     TextButton(onClick={showOcrLanguage=false}){Text("Cancel")}
+    }}
+   )
+  }
+  if(showOcrResult){
+   AlertDialog(
+    onDismissRequest={showOcrResult=false},
+    title={Text("Recognised text",fontWeight=FontWeight.Bold,maxLines=1)},
+    text={
+     Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())){
+      Text(ocrTitle,color=muted,fontSize=11.sp)
+      Spacer(Modifier.height(8.dp))
+      SelectionContainer{Text(ocrResult.ifBlank{"No readable text was found."},color=ink)}
+     }
+    },
+    confirmButton={TextButton(onClick={
+     val clipboard=getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Scanned text",ocrResult))
+     message="Recognised text copied to clipboard."
+    }){Text("Copy text")}},
+    dismissButton={TextButton(onClick={showOcrResult=false}){Text("Close")}}
+   )
+  }
  }
  @Composable private fun PreviewDialog(file:File,onDismiss:()->Unit){
   var bitmap by remember(file){mutableStateOf<Bitmap?>(null)}
@@ -176,13 +278,49 @@ class MainActivity:ComponentActivity(){
    }finally{page.close()}
   }}
  }
- private val toolNames=listOf("Images to PDF","Merge PDFs","Extract pages","Compress PDF","Organise pages")
+ private val toolNames=listOf("Scan document","Images to PDF","Merge PDFs","Extract pages","Compress PDF","Organise pages")
  @Composable private fun ToolCard(name:String,onClick:()->Unit){
-  val icons=listOf(Icons.Rounded.Image,Icons.Rounded.Merge,Icons.Rounded.ContentCut,Icons.Rounded.Compress,Icons.Rounded.AutoFixHigh)
+  val icons=listOf(Icons.Rounded.DocumentScanner,Icons.Rounded.Image,Icons.Rounded.MergeType,Icons.Rounded.ContentCut,Icons.Rounded.Compress,Icons.Rounded.AutoFixHigh)
   val i=toolNames.indexOf(name).coerceAtLeast(0)
-  Surface(onClick=onClick,shape=RoundedCornerShape(20.dp),color=Color.White,tonalElevation=2.dp){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(listOf(Color(0xFFFFE8DC),Color(0xFFE4E9FF),Color(0xFFF0E4FF),Color(0xFFDDF7F2),Color(0xFFFFE8EF))[i]),contentAlignment=Alignment.Center){Icon(icons[i],null,tint=listOf(Color(0xFFFF8A55),blue,violet,Color(0xFF0AA68E),Color(0xFFE75C78))[i])};Spacer(Modifier.width(14.dp));Text(name,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink);Icon(Icons.Rounded.ChevronRight,null,tint=muted)}}
+  Surface(onClick=onClick,shape=RoundedCornerShape(20.dp),color=Color.White,tonalElevation=2.dp){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(listOf(Color(0xFFE4E9FF),Color(0xFFFFE8DC),Color(0xFFE4E9FF),Color(0xFFF0E4FF),Color(0xFFDDF7F2),Color(0xFFFFE8EF))[i]),contentAlignment=Alignment.Center){Icon(icons[i],null,tint=listOf(blue,Color(0xFFFF8A55),blue,violet,Color(0xFF0AA68E),Color(0xFFE75C78))[i])};Spacer(Modifier.width(14.dp));Text(name,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink);Icon(Icons.Rounded.ChevronRight,null,tint=muted)}}
  }
- private fun listFiles()=vault.listFiles{it.extension.equals("pdf",true)}?.sortedByDescending{it.lastModified()}?:emptyList()
+ private fun listFiles()=vault.listFiles{it.isFile&&it.extension.equals("pdf",true)}?.sortedByDescending{it.lastModified()}?:emptyList()
+ private fun scanImagesFolder(pdf:File)=File(vault,pdf.nameWithoutExtension)
+ private suspend fun saveScannedDocument(pdfUri:Uri,pageUris:List<Uri>):File=withContext(Dispatchers.IO){
+  val name="Scan_"+SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(Date())
+  val pdf=File(vault,name+".pdf")
+  val pagesDir=File(vault,name)
+  try{
+   val input=contentResolver.openInputStream(pdfUri)?:error("Cannot read scanned PDF.")
+   input.use{stream->pdf.outputStream().use{stream.copyTo(it)}}
+   require(pdf.length()>0){"Scanner returned an empty PDF."}
+   if(pageUris.isNotEmpty()){
+    pagesDir.mkdirs()
+    pageUris.forEachIndexed{index,uri->
+     val pageInput=contentResolver.openInputStream(uri)?:error("Cannot read scanned page "+(index+1))
+     pageInput.use{source->File(pagesDir,"page_"+(index+1).toString().padStart(3,'0')+".jpg").outputStream().use{source.copyTo(it)}}
+    }
+   }
+   pdf
+  }catch(e:Exception){
+   pdf.delete()
+   pagesDir.deleteRecursively()
+   throw e
+  }
+ }
+ private fun extractTextFromSavedPages(pdf:File,devanagari:Boolean):String{
+  val pages=scanImagesFolder(pdf).listFiles{file->file.isFile&&file.extension.equals("jpg",true)}?.sortedBy{it.name}?:emptyList()
+  require(pages.isNotEmpty()){"Page images are not available for OCR on this PDF."}
+  val recognizer=if(devanagari)TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
+   else TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+  try{
+   pages.mapIndexed{index,file->
+    val input=InputImage.fromFilePath(this,Uri.fromFile(file))
+    val text=Tasks.await(recognizer.process(input)).text
+    "Page "+(index+1)+"\n"+text
+   }.joinToString("\n\n")
+  }finally{recognizer.close()}
+ }
  private fun askOption(title:String,hint:String,defaultValue:String,onDone:(String)->Unit){
   val field=android.widget.EditText(this).apply{
    setSingleLine(true)
