@@ -2,6 +2,9 @@ package com.paperkit.pdf
 
 import android.content.ContentValues
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
@@ -39,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,8 +71,40 @@ class MainActivity:ComponentActivity(){
   var busy by remember { mutableStateOf(false) }
   var tool by remember { mutableStateOf("Images to PDF") }
   val scope= rememberCoroutineScope()
-  val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()){ u-> if(u.isNotEmpty()) scope.launch{process("Images to PDF",u){busy=true;message="Processing…"};busy=false;history=listFiles();message="PDF saved in History"} }
-  val pdfPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){ u->if(u.isNotEmpty())scope.launch{process(tool,u){busy=true;message="Processing…"};busy=false;history=listFiles();message="PDF saved in History"}}
+  fun runProcess(kind:String, uris:List<Uri>, option:String){
+   scope.launch{
+    busy=true
+    message="Processing…"
+    try{
+     process(kind,uris,option)
+     history=listFiles()
+     message="PDF saved in History"
+    }catch(e:Exception){message=e.message?: "Could not process this file"}
+    finally{busy=false}
+   }
+  }
+  val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()){ u->
+   if(u.isNotEmpty()) askOption("Images to PDF","Page size, orientation, JPEG quality (example: A4,portrait,86)","A4,portrait,86"){option->runProcess("Images to PDF",u,option)}
+  }
+  val pdfPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){ u->
+   if(u.isNotEmpty()){
+    val defaults=when(tool){
+     "Merge PDFs"->(1..u.size).joinToString(",")
+     "Extract pages"->"1-3"
+     "Compress PDF"->"120,70"
+     "Organise pages"->"all|0"
+     else->""
+    }
+    val hint=when(tool){
+     "Merge PDFs"->"PDF order by file number (example: 2,1,3)"
+     "Extract pages"->"Pages to extract (example: 1,3-5)"
+     "Compress PDF"->"Resolution DPI, JPEG quality (example: 120,70)"
+     "Organise pages"->"Page order and rotation (example: 3,1,2|90). Use all|0 for unchanged order."
+     else->""
+    }
+    askOption(tool,hint,defaults){option->runProcess(tool,u,option)}
+   }
+  }
   MaterialTheme(colorScheme=lightColorScheme(primary=blue,background=bg,surface=Color.White)){
    Scaffold(containerColor=bg,bottomBar={NavigationBar(containerColor=Color.White){listOf("Home","Tools","History").forEachIndexed{i,s->NavigationBarItem(selected=tab==s,onClick={tab=s;history=listFiles()},icon={Icon(listOf(Icons.Rounded.Home,Icons.Rounded.AutoAwesome,Icons.Rounded.FolderOpen)[i],null)},label={Text(s)})}}}){p->
     Column(Modifier.fillMaxSize().padding(p)){
@@ -105,19 +141,145 @@ class MainActivity:ComponentActivity(){
   Surface(onClick=onClick,shape=RoundedCornerShape(20.dp),color=Color.White,tonalElevation=2.dp){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(listOf(Color(0xFFFFE8DC),Color(0xFFE4E9FF),Color(0xFFF0E4FF),Color(0xFFDDF7F2),Color(0xFFFFE8EF))[i]),contentAlignment=Alignment.Center){Icon(icons[i],null,tint=listOf(Color(0xFFFF8A55),blue,violet,Color(0xFF0AA68E),Color(0xFFE75C78))[i])};Spacer(Modifier.width(14.dp));Text(name,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink);Icon(Icons.Rounded.ChevronRight,null,tint=muted)}}
  }
  private fun listFiles()=vault.listFiles{it.extension.equals("pdf",true)}?.sortedByDescending{it.lastModified()}?:emptyList()
- private suspend fun process(kind:String,uris:List<Uri>,start:()->Unit){
-  start()
+ private fun askOption(title:String,hint:String,defaultValue:String,onDone:(String)->Unit){
+  val field=android.widget.EditText(this).apply{
+   setSingleLine(true)
+   setText(defaultValue)
+   this.hint=hint
+   setPadding(28,20,28,20)
+  }
+  android.app.AlertDialog.Builder(this)
+   .setTitle(title)
+   .setMessage(hint)
+   .setView(field)
+   .setNegativeButton("Cancel",null)
+   .setPositiveButton("Continue"){_,_->onDone(field.text.toString().trim())}
+   .show()
+ }
+ private suspend fun process(kind:String,uris:List<Uri>,option:String=""){
+  require(uris.isNotEmpty()){"No file selected."}
   withContext(Dispatchers.IO){
    val out=File(vault,"PaperKit_"+System.currentTimeMillis()+".pdf")
    when(kind){
-    "Images to PDF"->PDDocument().use{doc->uris.forEach{u->val bmp=contentResolver.openInputStream(u).use{BitmapFactory.decodeStream(it)}?:error("Unsupported image");val page=PDPage(PDRectangle.A4);doc.addPage(page);val img=LosslessFactory.createFromImage(doc,bmp);PDPageContentStream(doc,page).use{cs->val scale=minOf(500f/img.width,760f/img.height);cs.drawImage(img,((595-img.width*scale)/2),((842-img.height*scale)/2),img.width*scale,img.height*scale)};bmp.recycle()};doc.save(out)}
-    "Merge PDFs"-> {require(uris.size>=2){"Choose at least two PDFs"};PDDocument().use{dst->uris.forEach{u->val tmp=copyUri(u);PDDocument.load(tmp).use{src->src.pages.forEach{dst.importPage(it)}};tmp.delete()};dst.save(out)}}
-    "Extract pages"->PDDocument.load(copyUri(uris.first())).use{src->PDDocument().use{dst->src.pages.forEach{dst.importPage(it)};dst.save(out)}}
-    "Organise pages"->PDDocument.load(copyUri(uris.first())).use{d->d.pages.forEach{it.rotation=(it.rotation+90)%360};d.save(out)}
-    "Compress PDF"->PDDocument.load(copyUri(uris.first())).use{d->d.save(out)}
+    "Images to PDF"->{
+     val settings=option.split(",").map{it.trim()}
+     val size=settings.getOrNull(0)?.lowercase(Locale.US) ?: "a4"
+     val landscape=settings.getOrNull(1)?.equals("landscape",true)==true
+     val quality=(settings.getOrNull(2)?.toIntOrNull()?:86).coerceIn(40,100)
+     val base=if(size=="letter") Pair(612f,792f) else Pair(595f,842f)
+     val pageW=if(landscape)base.second else base.first
+     val pageH=if(landscape)base.first else base.second
+     PDDocument().use{doc->
+      uris.forEach{u->
+       val bmp=contentResolver.openInputStream(u).use{BitmapFactory.decodeStream(it)}?:error("Unsupported image")
+       try{
+        val page=PDPage(PDRectangle(pageW,pageH));doc.addPage(page)
+        val bytes=ByteArrayOutputStream().use{stream->bmp.compress(Bitmap.CompressFormat.JPEG,quality,stream);stream.toByteArray()}
+        val img=com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject.createFromByteArray(doc,bytes,"paperkit_image")
+        val scale=minOf((pageW-36f)/img.width,(pageH-36f)/img.height)
+        val w=img.width*scale;val h=img.height*scale
+        PDPageContentStream(doc,page).use{it.drawImage(img,(pageW-w)/2f,(pageH-h)/2f,w,h)}
+       }finally{bmp.recycle()}
+      }
+      doc.save(out)
+     }
+    }
+    "Merge PDFs"->{
+     require(uris.size>=2){"Choose at least two PDFs."}
+     val order=parsePages(option,uris.size)
+     require(order.size==uris.size){"Include every selected file exactly once in the merge order."}
+     PDDocument().use{dst->
+      order.forEach{index->
+       val tmp=copyUri(uris[index])
+       try{PDDocument.load(tmp).use{src->for(i in 0 until src.numberOfPages)dst.importPage(src.getPage(i))}}
+       finally{tmp.delete()}
+      }
+      dst.save(out)
+     }
+    }
+    "Extract pages"->{
+     val tmp=copyUri(uris.first())
+     try{PDDocument.load(tmp).use{src->
+      val indexes=parsePages(option,src.numberOfPages)
+      require(indexes.isNotEmpty()){"Select at least one page."}
+      PDDocument().use{dst->indexes.forEach{dst.importPage(src.getPage(it))};dst.save(out)}
+     }}finally{tmp.delete()}
+    }
+    "Organise pages"->{
+     val tmp=copyUri(uris.first())
+     try{PDDocument.load(tmp).use{src->
+      val parts=option.split("|")
+      val indexes=parsePages(parts.getOrElse(0){"all"},src.numberOfPages)
+      val rotation=(parts.getOrNull(1)?.toIntOrNull()?:0)
+      require(rotation in listOf(0,90,180,270)){"Rotation must be 0, 90, 180 or 270."}
+      require(indexes.isNotEmpty()){"Keep at least one page."}
+      PDDocument().use{dst->
+       indexes.forEach{index->
+        val page=dst.importPage(src.getPage(index))
+        page.rotation=(src.getPage(index).rotation+rotation)%360
+       }
+       dst.save(out)
+      }
+     }}finally{tmp.delete()}
+    }
+    "Compress PDF"->{
+     val parts=option.split(",")
+     val dpi=(parts.getOrNull(0)?.trim()?.toIntOrNull()?:120).coerceIn(60,180)
+     val quality=(parts.getOrNull(1)?.trim()?.toIntOrNull()?:70).coerceIn(35,92)
+     val tmp=copyUri(uris.first())
+     try{compressRasterPdf(tmp,out,dpi,quality)}finally{tmp.delete()}
+    }
+    else->error("Unknown PDF tool.")
    }
   }
  }
- private fun copyUri(u:Uri):File{val f=File(cacheDir,"src_"+System.nanoTime()+".pdf");contentResolver.openInputStream(u).use{input->requireNotNull(input);f.outputStream().use{input.copyTo(it)}};return f}
+ private fun parsePages(specification:String,total:Int):List<Int>{
+  val spec=specification.substringBefore("|").trim()
+  if(spec.isBlank()||spec.equals("all",true))return (0 until total).toList()
+  val result=linkedSetOf<Int>()
+  spec.split(",").forEach{part->
+   val match=Regex("^(\\d+)(?:-(\\d+))?$").matchEntire(part.trim())?:error("Invalid page range: "+part)
+   val first=match.groupValues[1].toInt()
+   val last=match.groupValues[2].ifEmpty{first.toString()}.toInt()
+   require(first>=1&&last>=first&&last<=total){"Pages must be between 1 and "+total+"."}
+   for(n in first..last)result.add(n-1)
+  }
+  return result.toList()
+ }
+ private fun compressRasterPdf(source:File,destination:File,dpi:Int,quality:Int){
+  val descriptor=ParcelFileDescriptor.open(source,ParcelFileDescriptor.MODE_READ_ONLY)
+  descriptor.use{fd->PdfRenderer(fd).use{renderer->
+   PDDocument.load(source).use{original->PDDocument().use{target->
+    require(renderer.pageCount>0){"PDF contains no pages."}
+    for(index in 0 until renderer.pageCount){
+     val rendered=renderer.openPage(index)
+     try{
+      val width=(rendered.width*dpi/72f).toInt().coerceIn(1,1800)
+      val height=(rendered.height*dpi/72f).toInt().coerceIn(1,2400)
+      val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+      bitmap.eraseColor(android.graphics.Color.WHITE)
+      rendered.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+      try{
+       val bytes=ByteArrayOutputStream().use{stream->bitmap.compress(Bitmap.CompressFormat.JPEG,quality,stream);stream.toByteArray()}
+       val sourcePage=original.getPage(index)
+       val box=sourcePage.mediaBox
+       val rotated=sourcePage.rotation%180!=0
+       val pageW=if(rotated)box.height else box.width
+       val pageH=if(rotated)box.width else box.height
+       val page=PDPage(PDRectangle(pageW,pageH));target.addPage(page)
+       val image=com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject.createFromByteArray(target,bytes,"compressed_page")
+       PDPageContentStream(target,page).use{it.drawImage(image,0f,0f,pageW,pageH)}
+      }finally{bitmap.recycle()}
+     }finally{rendered.close()}
+    }
+    target.save(destination)
+   }}
+  }}
+ }
+ private fun copyUri(u:Uri):File{
+  val f=File(cacheDir,"src_"+System.nanoTime()+".pdf")
+  contentResolver.openInputStream(u).use{input->requireNotNull(input){"Cannot read selected file."};f.outputStream().use{input.copyTo(it)}}
+  return f
+ }
  private fun export(f:File){val v=ContentValues().apply{put(MediaStore.Downloads.DISPLAY_NAME,f.name);put(MediaStore.Downloads.MIME_TYPE,"application/pdf");put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/PaperKit");put(MediaStore.Downloads.IS_PENDING,1)};val u=contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v)?:error("Download failed");contentResolver.openOutputStream(u)?.use{o->f.inputStream().use{it.copyTo(o)}};v.clear();v.put(MediaStore.Downloads.IS_PENDING,0);contentResolver.update(u,v,null,null)}
 }
