@@ -94,7 +94,7 @@ class MainActivity:ComponentActivity(){
    if(u.isNotEmpty()){
     val defaults=when(tool){
      "Merge PDFs"->(1..u.size).joinToString(",")
-     "Extract pages"->"1-3"
+     "Extract pages"->"1"
      "Compress PDF"->"120,70"
      "Organise pages"->"all|0"
      else->""
