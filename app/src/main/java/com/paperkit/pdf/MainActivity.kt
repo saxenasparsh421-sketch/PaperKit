@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +73,7 @@ class MainActivity:ComponentActivity(){
   var message by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
   var tool by remember { mutableStateOf("Images to PDF") }
+  var previewFile by remember { mutableStateOf<File?>(null) }
   val scope= rememberCoroutineScope()
   fun runProcess(kind:String, uris:List<Uri>, option:String){
    scope.launch{
@@ -125,7 +129,7 @@ class MainActivity:ComponentActivity(){
        Text("Your history",fontSize=26.sp,fontWeight=FontWeight.Black,color=ink);Text(history.size.toString()+" documents saved on this device",color=muted)
        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected=history.map{it.name}.toSet()},modifier=Modifier.weight(1f)){Text("Select all")};OutlinedButton(onClick={selected=emptySet();history=listFiles()},modifier=Modifier.weight(1f)){Text("Refresh")}}
        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={selected.forEach{File(vault,it).delete()};selected=emptySet();history=listFiles()},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Text("Delete")};Button(onClick={selected.forEach{File(vault,it).let{f->if(f.exists())export(f)}};message="Exported selected PDFs to Downloads/PaperKit"},enabled=selected.isNotEmpty(),modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Download,null);Text("Export")}}
-       LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(history,key={it.name}){f->Surface(shape=RoundedCornerShape(16.dp),color=Color.White){Row(Modifier.fillMaxWidth().clickable{selected=if(f.name in selected)selected-f.name else selected+f.name}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(f.name in selected,{v->selected=if(v)selected+f.name else selected-f.name});Icon(Icons.Rounded.PictureAsPdf,null,tint=Color(0xFFFF647C));Spacer(Modifier.width(10.dp));Column{Text(f.name,fontWeight=FontWeight.SemiBold,color=ink);Text((f.length()/1024).toString()+" KB  •  "+SimpleDateFormat("dd MMM, hh:mm",Locale.getDefault()).format(Date(f.lastModified())),fontSize=11.sp,color=muted)}}}}}
+       LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(history,key={it.name}){f->Surface(shape=RoundedCornerShape(16.dp),color=Color.White){Row(Modifier.fillMaxWidth().clickable{selected=if(f.name in selected)selected-f.name else selected+f.name}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(f.name in selected,{v->selected=if(v)selected+f.name else selected-f.name});Icon(Icons.Rounded.PictureAsPdf,null,tint=Color(0xFFFF647C));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text(f.name,fontWeight=FontWeight.SemiBold,color=ink);Text((f.length()/1024).toString()+" KB  •  "+SimpleDateFormat("dd MMM, hh:mm",Locale.getDefault()).format(Date(f.lastModified())),fontSize=11.sp,color=muted)};IconButton(onClick={previewFile=f}){Icon(Icons.Rounded.Visibility,null,tint=blue)}}}}}
       }
      }
      if(message.isNotBlank())Text(message,Modifier.padding(16.dp),color=Color(0xFF0C9C8B),fontSize=12.sp)
@@ -133,6 +137,44 @@ class MainActivity:ComponentActivity(){
     }
    }
   }
+  previewFile?.let{file->PreviewDialog(file){previewFile=null}}
+ }
+ @Composable private fun PreviewDialog(file:File,onDismiss:()->Unit){
+  var bitmap by remember(file){mutableStateOf<Bitmap?>(null)}
+  var failed by remember(file){mutableStateOf(false)}
+  LaunchedEffect(file){
+   try{bitmap=withContext(Dispatchers.IO){renderPreview(file)}}catch(_:Exception){failed=true}
+  }
+  AlertDialog(
+   onDismissRequest=onDismiss,
+   title={Text(file.name,maxLines=1,fontWeight=FontWeight.Bold)},
+   text={
+    Column(horizontalAlignment=Alignment.CenterHorizontally){
+     when{
+      bitmap!=null->Image(bitmap!!.asImageBitmap(),contentDescription="PDF first page",modifier=Modifier.fillMaxWidth().heightIn(max=520.dp),contentScale=ContentScale.Fit)
+      failed->Text("Preview is unavailable for this PDF.",color=muted)
+      else->CircularProgressIndicator()
+     }
+     Text("First page preview",fontSize=11.sp,color=muted)
+    }
+   },
+   confirmButton={TextButton(onClick=onDismiss){Text("Close")}}
+  )
+ }
+ private fun renderPreview(file:File):Bitmap?{
+  val fd=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
+  fd.use{descriptor->PdfRenderer(descriptor).use{renderer->
+   if(renderer.pageCount==0)return null
+   val page=renderer.openPage(0)
+   try{
+    val width=720
+    val height=(width.toFloat()*page.height/page.width).toInt().coerceAtLeast(1)
+    val image=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+    image.eraseColor(android.graphics.Color.WHITE)
+    page.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+    return image
+   }finally{page.close()}
+  }}
  }
  private val toolNames=listOf("Images to PDF","Merge PDFs","Extract pages","Compress PDF","Organise pages")
  @Composable private fun ToolCard(name:String,onClick:()->Unit){
