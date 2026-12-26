@@ -21,9 +21,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.SelectionContainer
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -315,7 +316,7 @@ class MainActivity:ComponentActivity(){
   val recognizer=if(devanagari)TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
    else TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
   try{
-   pages.mapIndexed{index,file->
+   return pages.mapIndexed{index,file->
     val input=InputImage.fromFilePath(this,Uri.fromFile(file))
     val text=Tasks.await(recognizer.process(input)).text
     "Page "+(index+1)+"\n"+text
