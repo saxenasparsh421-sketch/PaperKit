@@ -186,12 +186,12 @@ class MainActivity:ComponentActivity(){
     Column(Modifier.fillMaxSize().padding(p)){
      Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically){
       Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(blue,violet))),contentAlignment=Alignment.Center){Icon(Icons.Rounded.Description,null,tint=Color.White)}
-      Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text("PaperKit",fontSize=23.sp,fontWeight=FontWeight.Black,color=ink);Text("YOUR PDF STUDIO",fontSize=10.sp,letterSpacing=2.sp,color=muted)}
+      Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text("PaperKit",fontSize=23.sp,fontWeight=FontWeight.Black,color=ink);Text("DOCUMENT SCANNER  •  PDF STUDIO",fontSize=10.sp,letterSpacing=2.sp,color=muted)}
       Icon(Icons.Rounded.AutoAwesome,null,tint=violet)
      }
      when(tab){
       "Home"->LazyColumn(contentPadding=PaddingValues(horizontal=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-       item{Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(blue,violet,Color(0xFF20B9C6)))).padding(22.dp)){Column{Text("YOUR POCKET SCANNER.\\nPAPERWORK, PERFECTED.",fontSize=25.sp,lineHeight=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("Scan, clean up, recognise text and save as PDF.",color=Color.White);Spacer(Modifier.height(16.dp));Button(onClick={launchScanner()},colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue)){Icon(Icons.Rounded.DocumentScanner,null);Spacer(Modifier.width(7.dp));Text("Scan document")}}}}
+       item{Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(blue,violet,Color(0xFF20B9C6)))).padding(22.dp)){Column{Text("YOUR POCKET SCANNER.\nPAPERWORK, PERFECTED.",fontSize=25.sp,lineHeight=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("Scan, clean up, recognise text and save as PDF.",color=Color.White);Spacer(Modifier.height(16.dp));Button(onClick={launchScanner()},colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue)){Icon(Icons.Rounded.DocumentScanner,null);Spacer(Modifier.width(7.dp));Text("Scan document")}}}}
        item{Text("Quick actions",fontSize=20.sp,fontWeight=FontWeight.Bold,color=ink)}
        items(toolNames){name->ToolCard(name){tool=name;if(name=="Scan document")launchScanner()else if(name=="Images to PDF")imagePicker.launch("image/*")else pdfPicker.launch(arrayOf("application/pdf"))}}
        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Your library  •  "+history.size+" PDFs",Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink);TextButton(onClick={tab="History"}){Text("View all")}}}
