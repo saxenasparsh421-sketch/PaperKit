@@ -1,127 +1,57 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PaperKit</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f1d"><title>PaperKit</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#edf3fb;font:15px system-ui;padding:20px}.wrap{max-width:850px;margin:auto}header{display:flex;align-items:center;gap:12px;margin:10px 0 26px}.logo{background:#477bd0;padding:12px;border-radius:13px;font-size:22px}h1{font-size:23px;margin:0}.muted,small,.note{color:#9aabc2}.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:20px 0}.tab,button,select,input{border-radius:11px;padding:12px;border:1px solid #344b69;background:#17263b;color:#edf3fb}.tab.active,button.primary{background:#477bd0;border-color:#477bd0}.panel{background:#111c2e;border:1px solid #263750;border-radius:18px;padding:18px}.drop{border:1px dashed #6483ae;border-radius:14px;padding:24px;text-align:center;margin:14px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.row>*{flex:1;min-width:130px}input[type=file]{width:100%}button{cursor:pointer}button:disabled{opacity:.5}.file{padding:9px;background:#0d1828;border-radius:9px;margin:7px 0;font-size:13px}.status{color:#9aabc2;margin-top:12px;font-size:13px}.note{font-size:12px;margin-top:18px}@media(min-width:650px){.tabs{grid-template-columns:repeat(5,1fr)}}
-</style></head><body><div class="wrap">
-<header><div class="logo">▤</div><div><h1>PaperKit</h1><small>PDF tools · on-device processing</small></div></header>
-<div class="tabs">
-<button class="tab active" data-mode="images">Images → PDF</button><button class="tab" data-mode="merge">Merge</button><button class="tab" data-mode="split">Extract</button><button class="tab" data-mode="compress">Compress</button><button class="tab" data-mode="organize">Organize</button>
+:root{--bg:#080f1d;--surface:#101c2e;--surface2:#17263b;--line:#263a55;--muted:#91a4bd;--text:#f3f7fc;--blue:#6d9eff;--cyan:#64d9df;--red:#ff647c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#1b3b64 0,transparent 38%),var(--bg);color:var(--text);font:15px Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:0 0 92px}.app{max-width:980px;margin:auto;padding:20px 18px 30px}.top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 25px}.brand{display:flex;gap:12px;align-items:center}.mark{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#397fe0,#63d9df);display:grid;place-items:center;color:#071528;font-size:24px;font-weight:900;box-shadow:0 8px 28px #397fe044}.brand h1{font-size:20px;margin:0;letter-spacing:-.5px}.brand small,.muted{color:var(--muted)}.pill{border:1px solid #315174;background:#10243c;color:#b9d6f7;border-radius:30px;padding:8px 12px;font-size:12px}.hero{padding:25px 22px;border:1px solid #2a4665;border-radius:24px;background:linear-gradient(120deg,#142b48,#12243a 65%,#123544);position:relative;overflow:hidden}.hero:after{content:"PDF";position:absolute;right:14px;bottom:-28px;font-weight:900;font-size:100px;color:#ffffff09}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--cyan);font-weight:800}.hero h2{font-size:28px;line-height:1.13;letter-spacing:-1px;margin:10px 0}.hero p{color:#b3c4d9;max-width:490px;line-height:1.55;margin:0}.sectionhead{display:flex;align-items:end;justify-content:space-between;margin:27px 2px 13px}.sectionhead h3{margin:0;font-size:17px}.sectionhead small{color:var(--muted)}.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tool{background:linear-gradient(145deg,#14243a,#101a2b);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;color:var(--text);min-height:128px;cursor:pointer}.tool:active,.tool:hover{border-color:#6d9eff;transform:translateY(-1px)}.tool .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#24466c;color:#9ac3ff;font-size:20px;margin-bottom:13px}.tool b{display:block;font-size:14px}.tool small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:5px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:16px}.panel h2{font-size:21px;margin:0 0 6px}.drop{border:1px dashed #52749b;background:#0c1727;border-radius:16px;padding:22px 14px;text-align:center;margin:18px 0}.drop .cloud{font-size:26px;color:var(--cyan)}input,select{width:100%;background:#0b1728;color:var(--text);border:1px solid #304866;border-radius:12px;padding:12px;font:inherit;min-width:0}input[type=file]{border:0;padding:7px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.btn{border:1px solid #36516f;border-radius:12px;background:#192b42;color:var(--text);padding:12px 16px;font:600 13px inherit;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#477fe0,#3c9dc0);border:0;color:white;flex:1}.btn:disabled{opacity:.45}.file{display:flex;align-items:center;gap:9px;background:#0c1727;border:1px solid #20344d;padding:11px;border-radius:12px;margin:8px 0;font-size:12px}.file span{flex:1;min-width:0;overflow-wrap:anywhere}.status{font-size:12px;color:var(--cyan);min-height:20px;margin-top:10px}.note{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none!important}.historyitem{display:flex;gap:12px;align-items:center;background:#0c1727;border:1px solid #20344d;border-radius:15px;padding:13px;margin:9px 0}.historyitem input{width:19px;height:19px;accent-color:#6d9eff}.pdfbadge{width:40px;height:46px;display:grid;place-items:center;background:#542b3b;color:#ff8da0;border-radius:10px;font-weight:900;font-size:11px}.hinfo{flex:1;min-width:0}.hinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.hinfo small{color:var(--muted);font-size:11px}.bottom{position:fixed;bottom:0;left:0;right:0;background:#0a1423ee;backdrop-filter:blur(18px);border-top:1px solid #263a55;padding:10px max(18px,calc((100% - 940px)/2)) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);z-index:5}.nav{border:0;background:none;color:#8095b0;padding:8px 4px;font-size:11px;cursor:pointer}.nav strong{display:block;font-size:18px;margin-bottom:3px}.nav.active{color:#91bdff}@media(min-width:650px){.tools{grid-template-columns:repeat(5,minmax(0,1fr))}.tool{min-height:150px}.hero{padding:34px}.hero h2{font-size:34px}.app{padding-left:25px;padding-right:25px}}
+</style></head><body>
+<div class="app"><header class="top"><div class="brand"><div class="mark">▤</div><div><h1>PaperKit</h1><small>PDF workspace</small></div></div><span class="pill">● ON-DEVICE TOOLS</span></header>
+<main id="homeView"><section class="hero"><div class="eyebrow">YOUR DOCUMENT WORKSPACE</div><h2>Everything you need.<br>One clean PDF space.</h2><p>Convert, combine, organise and compress documents. Your finished files stay in your PaperKit history until you choose what to save.</p></section>
+<div class="sectionhead"><h3>Quick tools</h3><small>Choose a task</small></div><div class="tools">
+<button class="tool" data-mode="images"><div class="ico">▧</div><b>Images to PDF</b><small>Turn photos into a document</small></button>
+<button class="tool" data-mode="merge"><div class="ico">▤</div><b>Merge PDFs</b><small>Combine multiple files</small></button>
+<button class="tool" data-mode="split"><div class="ico">⤓</div><b>Extract pages</b><small>Keep only selected pages</small></button>
+<button class="tool" data-mode="compress"><div class="ico">⌁</div><b>Compress PDF</b><small>Reduce document size</small></button>
+<button class="tool" data-mode="organize"><div class="ico">☷</div><b>Organise pages</b><small>Reorder and rotate pages</small></button>
+</div><div class="sectionhead"><h3>Recent documents</h3><button class="btn" id="allHistory">View history →</button></div><div id="recent"></div></main>
+<main id="toolView" class="hidden"><div class="row"><button class="btn" id="backHome">← Back</button><span class="pill">PDF TOOL</span></div><section class="panel"><h2 id="title">Images to PDF</h2><p class="muted" id="desc">Convert photos into one PDF.</p><div class="drop"><div class="cloud">＋</div><b id="prompt">Select your files</b><p class="note">Files are processed locally on your device.</p><input id="files" type="file" accept="image/*" multiple></div><div id="list"></div>
+<div class="grid2" id="imageOptions"><select id="size"><option value="a4">A4 page</option><option value="a5">A5 page</option><option value="original">Original image size</option></select><select id="fit"><option value="contain">Fit full photo</option><option value="cover">Fill page (crop)</option></select><select id="quality"><option value=".92">High quality</option><option value=".78" selected>Balanced quality</option><option value=".58">Smaller file</option></select></div>
+<div class="grid2 hidden" id="rangeRow"><input id="range" placeholder="Pages: 1-3,5,8-10"></div>
+<div class="grid2 hidden" id="compressRow"><select id="level"><option value=".82">High quality</option><option value=".62" selected>Balanced</option><option value=".42">Smaller file</option></select></div>
+<div class="grid2 hidden" id="organizeRow"><input id="order" placeholder="Order: 3,1,2 (blank = all)"><select id="rotation"><option value="0">No rotation</option><option value="90">Rotate 90°</option><option value="180">Rotate 180°</option><option value="270">Rotate 270°</option></select></div>
+<div class="row"><button class="btn" id="clear">Clear</button><button class="btn primary" id="go">Create PDF</button></div><div class="status" id="status">Ready.</div><p class="note">Note: compression rasterises pages, so selectable text, links and forms may be lost. PDF libraries load from a CDN and require internet access.</p></section></main>
+<main id="historyView" class="hidden"><div class="sectionhead"><div><h3>Your history</h3><small id="historyCount">Saved on this device</small></div><span class="pill">LOCAL LIBRARY</span></div><div class="row"><button class="btn" id="selectAll">Select all</button><button class="btn" id="deleteSelected">Delete selected</button><button class="btn primary" id="downloadSelected">↓ Download selected</button></div><div id="historyList"></div><p class="note">History is stored inside this app on this device. Select only the PDFs you want to export to your phone's Downloads folder.</p></main>
 </div>
-<section class="panel"><h2 id="title">Images to PDF</h2><p class="muted" id="desc">Convert multiple photos into one PDF.</p>
-<div class="drop"><p id="prompt">Choose images to begin</p><input id="files" type="file" accept="image/*" multiple></div><div id="list"></div>
-<div class="row" id="imageOptions"><select id="size"><option value="a4">A4 page</option><option value="a5">A5 page</option><option value="original">Original image size</option></select><select id="fit"><option value="contain">Fit full photo</option><option value="cover">Fill page (crop)</option></select><select id="quality"><option value=".92">High quality</option><option value=".78" selected>Balanced</option><option value=".58">Smaller file</option></select></div>
-<div class="row" id="rangeRow" hidden><input id="range" placeholder="Pages e.g. 1-3,5,8-10"></div>
-<div class="row" id="compressRow" hidden><select id="level"><option value=".82">High quality</option><option value=".62" selected>Balanced</option><option value=".42">Smaller file</option></select></div>
-<div class="row" id="organizeRow" hidden><input id="order" placeholder="Page order e.g. 3,1,2 (blank = all)"><select id="rotation"><option value="0">No rotation</option><option value="90">Rotate 90°</option><option value="180">Rotate 180°</option><option value="270">Rotate 270°</option></select></div>
-<div class="row"><button id="clear">Clear</button><button class="primary" id="go">Create PDF</button></div>
-<div class="status" id="status">Ready.</div>
-<p class="note">Compression keeps every page but converts pages to JPEG images; selectable text, links and forms may be lost. PDF processing libraries load from a CDN, so an internet connection is required.</p>
-</section></div>
+<nav class="bottom"><button class="nav active" data-page="home"><strong>⌂</strong>Home</button><button class="nav" data-page="tools"><strong>＋</strong>Tools</button><button class="nav" data-page="history"><strong>▤</strong>History</button></nav>
 <script>
-const $=id=>document.getElementById(id);
-let mode='images',files=[];
-const meta={
- images:['Images to PDF','Convert multiple photos into one PDF.','Choose images to begin','Create PDF'],
- merge:['Merge PDFs','Combine PDF documents in the selected order.','Choose two or more PDF files','Merge PDFs'],
- split:['Extract pages','Save selected page numbers or ranges into a new PDF.','Choose one PDF file','Extract pages'],
- compress:['Compress PDF','Reduce file size while retaining every page.','Choose one PDF file','Compress PDF'],
- organize:['Organize pages','Reorder pages and rotate pages before saving.','Choose one PDF file','Save organized PDF']
-};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
- mode=b.dataset.mode;files=[];$('files').value='';
- document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
- $('title').textContent=meta[mode][0];$('desc').textContent=meta[mode][1];$('prompt').textContent=meta[mode][2];$('go').textContent=meta[mode][3];
- $('files').accept=mode==='images'?'image/*':'application/pdf';$('files').multiple=mode==='images'||mode==='merge';
- $('imageOptions').hidden=mode!=='images';$('rangeRow').hidden=mode!=='split';$('compressRow').hidden=mode!=='compress';$('organizeRow').hidden=mode!=='organize';
- render();$('status').textContent='Ready.';
-});
+const $=id=>document.getElementById(id);let mode='images',files=[],db;
+const meta={images:['Images to PDF','Convert multiple photos into one PDF.','Choose images to begin','Create PDF'],merge:['Merge PDFs','Combine PDF documents in the selected order.','Choose two or more PDF files','Merge PDFs'],split:['Extract pages','Save selected page numbers or ranges into a new PDF.','Choose one PDF file','Extract pages'],compress:['Compress PDF','Reduce file size while retaining every page.','Choose one PDF file','Compress PDF'],organize:['Organise pages','Reorder pages and rotate pages before saving.','Choose one PDF file','Save organised PDF']};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('PaperKitVault',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdfs',{keyPath:'id',autoIncrement:true});req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function tx(mode,fn){return new Promise((resolve,reject)=>{const t=db.transaction('pdfs',mode),s=t.objectStore('pdfs');let req=fn(s);t.oncomplete=()=>resolve(req?.result);t.onerror=()=>reject(t.error)})}
+const getAll=()=>tx('readonly',s=>s.getAll()),addPDF=x=>tx('readwrite',s=>s.add(x)),delPDF=id=>tx('readwrite',s=>s.delete(id));
+function fmt(n){return n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(2)+' MB'}
+function date(v){return new Date(v).toLocaleString()}
+async function refreshHistory(){const items=(await getAll()).sort((a,b)=>b.created-a);$('historyCount').textContent=items.length+' saved document'+(items.length===1?'':'s');const html=items.map(x=>'<div class="historyitem"><input type="checkbox" class="pick" value="'+x.id+'"><div class="pdfbadge">PDF</div><div class="hinfo"><b>'+esc(x.name)+'</b><small>'+fmt(x.size)+' · '+date(x.created)+'</small></div><button class="btn" data-delete="'+x.id+'">×</button></div>').join('');$('historyList').innerHTML=html||'<div class="panel"><h3>No documents yet</h3><p class="muted">Create a PDF with any tool. It will appear here automatically.</p></div>';$('historyList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{await delPDF(+b.dataset.delete);refreshHistory()});$('recent').innerHTML=items.slice(0,3).map(x=>'<div class="historyitem"><div class="pdfbadge">PDF</div><div class="hinfo"><b>'+esc(x.name)+'</b><small>'+fmt(x.size)+' · '+date(x.created)+'</small></div></div>').join('')||'<p class="muted">Your created PDFs will appear here.</p>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function page(p){$('homeView').classList.toggle('hidden',p!=='home');$('toolView').classList.toggle('hidden',p!=='tools');$('historyView').classList.toggle('hidden',p!=='history');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));if(p==='history')refreshHistory()}
+function chooseMode(m){mode=m;files=[];$('files').value='';$('title').textContent=meta[m][0];$('desc').textContent=meta[m][1];$('prompt').textContent=meta[m][2];$('go').textContent=meta[m][3];$('files').accept=m==='images'?'image/*':'application/pdf';$('files').multiple=m==='images'||m==='merge';$('imageOptions').classList.toggle('hidden',m!=='images');$('rangeRow').classList.toggle('hidden',m!=='split');$('compressRow').classList.toggle('hidden',m!=='compress');$('organizeRow').classList.toggle('hidden',m!=='organize');render();$('status').textContent='Ready.';page('tools')}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>chooseMode(b.dataset.mode));document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));$('allHistory').onclick=()=>page('history');$('backHome').onclick=()=>page('home');
 $('files').onchange=e=>{files=[...files,...Array.from(e.target.files||[])];render()};
-function render(){
- $('list').innerHTML=files.map((f,i)=>'<div class="file">'+(i+1)+'. '+f.name+' · '+(f.size/1048576).toFixed(2)+' MB <button data-i="'+i+'">Remove</button></div>').join('');
- $('list').querySelectorAll('button').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);render()});
-}
-function download(bytes,name){
- const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');
- a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-}
-function rangeParse(s,n){
- const out=new Set();
- s.split(',').forEach(part=>{const p=part.trim();
-  if(/^\d+$/.test(p)){const x=+p;if(x<1||x>n)throw Error('Page number out of range');out.add(x-1)}
-  else if(/^\d+-\d+$/.test(p)){const [a,b]=p.split('-').map(Number);if(a<1||b>n||a>b)throw Error('Invalid page range');for(let x=a;x<=b;x++)out.add(x-1)}
-  else throw Error('Use a range like 1-3,5');
- });
- return [...out].sort((a,b)=>a-b);
-}
-function orderParse(s,n){
- if(!s.trim())return Array.from({length:n},(_,i)=>i);
- const vals=[];
- s.split(',').forEach(part=>{const p=part.trim();
-  if(/^\d+$/.test(p)){const x=+p;if(x<1||x>n)throw Error('Invalid page number in order');vals.push(x-1)}
-  else if(/^\d+-\d+$/.test(p)){const [a,b]=p.split('-').map(Number);if(a<1||b>n||a>b)throw Error('Invalid page order range');for(let x=a;x<=b;x++)vals.push(x-1)}
-  else throw Error('Use page order like 3,1,2 or 1-3,5');
- });
- if(new Set(vals).size!==vals.length)throw Error('Do not repeat page numbers');
- return vals;
-}
+function render(){$('list').innerHTML=files.map((f,i)=>'<div class="file"><span>'+(i+1)+'. '+esc(f.name)+' · '+fmt(f.size)+'</span><button class="btn" data-i="'+i+'">Remove</button></div>').join('');$('list').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);render()})}
+function rangeParse(s,n){const out=new Set();s.split(',').forEach(part=>{const p=part.trim();if(/^\d+$/.test(p)){const x=+p;if(x<1||x>n)throw Error('Page number out of range');out.add(x-1)}else if(/^\d+-\d+$/.test(p)){const[a,b]=p.split('-').map(Number);if(a<1||b>n||a>b)throw Error('Invalid page range');for(let x=a;x<=b;x++)out.add(x-1)}else throw Error('Use a range like 1-3,5')});return [...out].sort((a,b)=>a-b)}
+function orderParse(s,n){if(!s.trim())return Array.from({length:n},(_,i)=>i);const a=[];s.split(',').forEach(part=>{const p=part.trim();if(/^\d+$/.test(p)){let x=+p;if(x<1||x>n)throw Error('Invalid page number');a.push(x-1)}else if(/^\d+-\d+$/.test(p)){let[x,y]=p.split('-').map(Number);if(x<1||y>n||x>y)throw Error('Invalid page range');for(let i=x;i<=y;i++)a.push(i-1)}else throw Error('Use 3,1,2 or 1-3,5')});if(new Set(a).size!==a.length)throw Error('Do not repeat page numbers');return a}
+async function imageBytes(file,q){const bitmap=await createImageBitmap(file),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0);bitmap.close?.();const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!blob)throw Error('Could not process '+file.name);return{bytes:await blob.arrayBuffer(),width:c.width,height:c.height}}
+async function saveToHistory(bytes,name){const blob=new Blob([bytes],{type:'application/pdf'});await addPDF({name,size:blob.size,created:Date.now(),blob});await refreshHistory();return blob}
 $('clear').onclick=()=>{files=[];$('files').value='';render();$('status').textContent='Cleared.'};
-async function imageBytes(file,quality){
- const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');
- canvas.width=bitmap.width;canvas.height=bitmap.height;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0);
- bitmap.close&&bitmap.close();
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
- if(!blob)throw Error('Could not process image '+file.name);
- return {bytes:await blob.arrayBuffer(),width:canvas.width,height:canvas.height};
-}
-$('go').onclick=async()=>{
- try{
-  if(!files.length)throw Error('Choose a file first');
-  $('go').disabled=true;$('status').textContent='Processing…';
-  const out=await PDFLib.PDFDocument.create();
-  if(mode==='images'){
-   for(const file of files){
-    const data=await imageBytes(file,+$('quality').value),img=await out.embedJpg(data.bytes);
-    let w=img.width,h=img.height,sz=$('size').value==='a4'?[595.28,841.89]:$('size').value==='a5'?[419.53,595.28]:[w*.75,h*.75];
-    if($('size').value!=='original'&&w>h)sz.reverse();
-    const page=out.addPage(sz),scale=$('fit').value==='cover'?Math.max(sz[0]/w,sz[1]/h):Math.min(sz[0]/w,sz[1]/h);
-    page.drawImage(img,{x:(sz[0]-w*scale)/2,y:(sz[1]-h*scale)/2,width:w*scale,height:h*scale});
-   }
-   download(await out.save(),'paperkit-images.pdf');
-  }else if(mode==='merge'){
-   if(files.length<2)throw Error('Choose at least two PDFs');
-   for(const file of files){const src=await PDFLib.PDFDocument.load(await file.arrayBuffer()),pages=await out.copyPages(src,src.getPageIndices());pages.forEach(p=>out.addPage(p))}
-   download(await out.save(),'paperkit-merged.pdf');
-  }else if(mode==='compress'){
-   if(!window.pdfjsLib)throw Error('PDF renderer did not load. Check internet connection and retry.');
-   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await files[0].arrayBuffer())}).promise;
-   const quality=+$('level').value,scale=quality>=.8?1.45:quality>=.6?1.15:.9;
-   for(let n=1;n<=pdf.numPages;n++){
-    $('status').textContent='Compressing page '+n+' of '+pdf.numPages+'…';
-    const page=await pdf.getPage(n),vp=page.getViewport({scale}),canvas=document.createElement('canvas');
-    canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
-    const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    await page.render({canvasContext:ctx,viewport:vp}).promise;
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-    if(!blob)throw Error('Could not encode page '+n);
-    const img=await out.embedJpg(await blob.arrayBuffer()),newPage=out.addPage([vp.width/scale,vp.height/scale]);
-    newPage.drawImage(img,{x:0,y:0,width:newPage.getWidth(),height:newPage.getHeight()});
-    canvas.width=canvas.height=1;
-   }
-   download(await out.save({useObjectStreams:true}),'paperkit-compressed.pdf');
-  }else{
-   const src=await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
-   const ids=mode==='split'?rangeParse($('range').value,src.getPageCount()):mode==='organize'?orderParse($('order').value,src.getPageCount()):src.getPageIndices();
-   const pages=await out.copyPages(src,ids);
-   pages.forEach(p=>{if(mode==='organize'&&+$('rotation').value)p.setRotation(PDFLib.degrees(+$('rotation').value));out.addPage(p)});
-   download(await out.save({useObjectStreams:true}),mode==='split'?'paperkit-extracted.pdf':'paperkit-organized.pdf');
-  }
-  $('status').textContent='PDF downloaded successfully.';
- }catch(e){$('status').textContent=e.message||'Could not process file.'}
- finally{$('go').disabled=false}
-};
+$('go').onclick=async()=>{try{if(!files.length)throw Error('Choose a file first');if(!window.PDFLib)throw Error('PDF engine is loading. Check internet and retry.');$('go').disabled=true;$('status').textContent='Processing…';const out=await PDFLib.PDFDocument.create();let name='PaperKit.pdf';
+if(mode==='images'){for(const f of files){const d=await imageBytes(f,+$('quality').value),img=await out.embedJpg(d.bytes);let w=img.width,h=img.height,sz=$('size').value==='a4'?[595.28,841.89]:$('size').value==='a5'?[419.53,595.28]:[w*.75,h*.75];if($('size').value!=='original'&&w>h)sz.reverse();const p=out.addPage(sz),scale=$('fit').value==='cover'?Math.max(sz[0]/w,sz[1]/h):Math.min(sz[0]/w,sz[1]/h);p.drawImage(img,{x:(sz[0]-w*scale)/2,y:(sz[1]-h*scale)/2,width:w*scale,height:h*scale})}name='paperkit-images.pdf'}
+else if(mode==='merge'){if(files.length<2)throw Error('Choose at least two PDFs');for(const f of files){const src=await PDFLib.PDFDocument.load(await f.arrayBuffer()),pages=await out.copyPages(src,src.getPageIndices());pages.forEach(p=>out.addPage(p))}name='paperkit-merged.pdf'}
+else if(mode==='compress'){if(!window.pdfjsLib)throw Error('PDF renderer unavailable. Check internet.');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await files[0].arrayBuffer())}).promise;const q=+$('level').value,scale=q>=.8?1.45:q>=.6?1.15:.9;for(let n=1;n<=pdf.numPages;n++){$('status').textContent='Compressing page '+n+' of '+pdf.numPages;const p=await pdf.getPage(n),vp=p.getViewport({scale}),c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);await p.render({canvasContext:ctx,viewport:vp}).promise;const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!blob)throw Error('Could not encode page '+n);const img=await out.embedJpg(await blob.arrayBuffer()),np=out.addPage([vp.width/scale,vp.height/scale]);np.drawImage(img,{x:0,y:0,width:np.getWidth(),height:np.getHeight()});c.width=c.height=1}name='paperkit-compressed.pdf'}
+else{const src=await PDFLib.PDFDocument.load(await files[0].arrayBuffer()),ids=mode==='split'?rangeParse($('range').value,src.getPageCount()):mode==='organize'?orderParse($('order').value,src.getPageCount()):src.getPageIndices(),pages=await out.copyPages(src,ids);pages.forEach(p=>{if(mode==='organize'&&+$('rotation').value)p.setRotation(PDFLib.degrees(+$('rotation').value));out.addPage(p)});name=mode==='split'?'paperkit-extracted.pdf':'paperkit-organized.pdf'}
+const bytes=await out.save({useObjectStreams:true});await saveToHistory(bytes,name);$('status').textContent='Saved to PaperKit History. Open History to choose what to download.';page('history')
+}catch(e){$('status').textContent=e.message||'Could not process file.'}finally{$('go').disabled=false}};
+$('selectAll').onclick=()=>{const a=[...document.querySelectorAll('.pick')],all=a.every(x=>x.checked);a.forEach(x=>x.checked=!all)};
+$('deleteSelected').onclick=async()=>{const ids=[...document.querySelectorAll('.pick:checked')].map(x=>+x.value);if(!ids.length)return;for(const id of ids)await delPDF(id);refreshHistory()};
+async function exportPDF(item){const bytes=await item.blob.arrayBuffer();if(window.PaperKitBridge?.savePdf){const b64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(new Blob([bytes],{type:'application/pdf'}))});const result=window.PaperKitBridge.savePdf(item.name,b64);if(result!=='OK')throw Error(result||'Could not save file')}else{const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}}
+$('downloadSelected').onclick=async()=>{const ids=[...document.querySelectorAll('.pick:checked')].map(x=>+x.value);if(!ids.length){$('historyCount').textContent='Select at least one PDF first';return}const items=await getAll();let done=0;for(const id of ids){const item=items.find(x=>x.id===id);if(item){await exportPDF(item);done++}}$('historyCount').textContent=done+' file(s) sent to Downloads'};
+openDB().then(refreshHistory).catch(e=>{console.error(e);$('recent').textContent='Local history could not be opened.'});
 </script></body></html>
